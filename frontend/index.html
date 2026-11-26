@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="lv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kūkotava — Kafejnīca un konditoreja Rīgā kopš 2009. gada</title>
+    <meta
+      name="description"
+      content="Kūkotava — roku darba deserti, eklēri, medus kūkas, Vecrīga un kafija Tērbatas ielā 12-1, Rīgā kopš 2009. gada."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Kūkotava — Kafejnīca un konditoreja Rīgā" />
+    <meta
+      property="og:description"
+      content="Izbaudiet roku darba desertus uz zīmola porcelāna šķīvja un nesteidzīgu kafijas mirkli Tērbatas ielā 12-1, Rīgā."
+    />
+    <meta property="og:image" content="/media/prototypes/proto-pastry-collection-900.png" />
+    <meta property="og:locale" content="lv_LV" />
+    <link rel="canonical" href="https://www.kukotava.eu/" />
+    <link rel="icon" type="image/png" href="/media/brand/plate-favicon-64.png" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/media/brand/plate-clean-560.avif 560w, /media/brand/plate-clean-960.avif 960w, /media/brand/plate-clean-master.avif 1172w"
+      imagesizes="(max-width: 767px) 86vw, (max-width: 899px) 56vw, 570px"
+      fetchpriority="high"
+    />
+    <script>
+      (function () {
+        var apiBase = "";
+        var fetchJson = function (url) {
+          return fetch(url, { headers: { Accept: "application/json" } }).then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          });
+        };
+        var productsPromise = fetchJson(apiBase + "/api/public/products");
+        var chosenHeroId = null;
+        var primedPromise = productsPromise.then(function (json) {
+          var list = (json && json.products) || [];
+          var eligible = list.filter(function (p) {
+            return p && p.productType === "dessert" && p.isActive && p.isPublic && p.isAvailable && p.media && p.media.hasImage;
+          });
+          if (eligible.length > 0) {
+            var idx = Math.floor(Math.random() * eligible.length);
+            var item = eligible[idx];
+            chosenHeroId = item.id;
+            var img = new Image();
+            img.fetchPriority = "high";
+            img.src = item.media.isCustomUpload
+              ? item.media.fallback
+              : "/media/products/" + item.imageSlug + "-480.avif";
+          }
+          return { json: json, chosenHeroId: chosenHeroId };
+        });
+        window.__KUKOTAVA_BOOT__ = {
+          productsPromise: primedPromise,
+          beveragesPromise: fetchJson(apiBase + "/api/public/beverages"),
+          categoriesPromise: fetchJson(apiBase + "/api/public/categories"),
+          settingsPromise: fetchJson(apiBase + "/api/public/settings")
+        };
+      })();
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["Bakery", "CafeOrCoffeeShop"],
+        "name": "Kūkotava",
+        "legalName": "Kūkotava SIA",
+        "foundingDate": "2009",
+        "url": "https://www.kukotava.eu/",
+        "telephone": "+37167283808",
+        "email": "kukotava@kukotava.eu",
+        "priceRange": "€€",
+        "servesCuisine": ["European Pâtisserie", "Latvian Pastries", "Coffee"],
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Tērbatas iela 12-1",
+          "addressLocality": "Rīga",
+          "postalCode": "LV-1050",
+          "addressCountry": "LV"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 56.95339364,
+          "longitude": 24.12081063
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+            "opens": "10:00",
+            "closes": "20:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "Sunday",
+            "opens": "10:00",
+            "closes": "18:00"
+          }
+        ],
+        "sameAs": [
+          "https://www.facebook.com/kukotavariga",
+          "https://www.instagram.com/kukotava_cafe/"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="site-header" aria-hidden="true">
+        <div class="nav-inner">
+          <span class="brand-mark-link">
+            <img src="/media/brand/logo-official-480.avif" alt="Kūkotava kopš 2009" class="brand-mark-img" width="128" height="48" />
+          </span>
+        </div>
+      </div>
+      <main>
+        <section class="environmental-section dessert-hero">
+          <div class="environmental-bg" aria-hidden="true">
+            <picture>
+              <source media="(max-width: 899px)" srcSet="/media/backgrounds/hero-marble-mobile-640.avif 640w, /media/backgrounds/hero-marble-mobile-1080.avif 1080w" sizes="100vw" type="image/avif" />
+              <source media="(min-width: 900px)" srcSet="/media/backgrounds/hero-marble-desktop-1280.avif 1280w, /media/backgrounds/hero-marble-desktop-1920.avif 1920w" sizes="100vw" type="image/avif" />
+              <img src="/media/backgrounds/hero-marble-desktop-1920.avif" alt="" fetchPriority="high" />
+            </picture>
+          </div>
+          <div class="container">
+            <p class="eyebrow" style="margin-bottom:0.75rem">Kūkotavas galdiņš · Kopš 2009. gada</p>
+            <div class="hero-stage-grid">
+              <div class="plate-stage-column">
+                <div class="plate-stage">
+                  <div class="plate-ambient-shadow" aria-hidden="true"></div>
+                  <div class="plate-base-layer">
+                    <picture>
+                      <source srcSet="/media/brand/plate-clean-560.avif 560w, /media/brand/plate-clean-960.avif 960w, /media/brand/plate-clean-master.avif 1172w" sizes="(max-width: 767px) 86vw, (max-width: 899px) 56vw, 570px" type="image/avif" />
+                      <img src="/media/brand/plate-clean-960.png" alt="Kūkotavas porcelāna šķīvis" width="960" height="960" decoding="sync" fetchPriority="high" />
+                    </picture>
+                  </div>
+                </div>
+              </div>
+              <div class="editorial-info-panel" style="min-height:260px;justify-content:center">
+                <p class="eyebrow">Klājam Kūkotavas galdiņu...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

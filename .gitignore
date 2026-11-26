@@ -1,0 +1,13 @@
+# Dependencies & builds
+node_modules/
+frontend/dist/
+backend/.next/
+backend/out/
+
+# Local secrets & runtime state
+.env
+.env.local
+.env.*.local
+data/kukotava.sqlite*
+data/uploads/
+.DS_Store
