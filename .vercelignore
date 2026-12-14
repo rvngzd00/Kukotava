@@ -1,6 +1,7 @@
-backend/
-data/
-assets/
+# Only exclude repository-level directories. Vite needs frontend/src/data/.
+/backend/
+/data/
+/assets/
 frontend/tests/
 frontend/test-results/
 frontend/dist/
