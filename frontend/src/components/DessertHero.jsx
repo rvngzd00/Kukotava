@@ -1,187 +1,141 @@
-import { useMemo, useState } from "react";
-import { useCarousel } from "../hooks/useCarousel";
-import { DessertCarousel } from "./DessertCarousel";
-import { StatusState } from "./StatusState";
+import { useRef, useState } from "react";
+import { DessertProductStage } from "./DessertProductStage";
+import { ShowcaseCopy } from "./ShowcaseCopy";
+import { ShowcaseControls } from "./ShowcaseControls";
+import { useShowcase } from "../hooks/useShowcase";
+import { formatPrice, mediaFor } from "../data/presentation";
 
-export function DessertHero({
-  isHydrating = false,
-  heroDesserts,
-  catalogDesserts,
-  categories,
-  initialHeroIndex,
-  settings,
-  t,
-  pickField,
-  pickSetting,
-  reducedMotion,
-}) {
-  const [catalogOpen, setCatalogOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("all");
-
-  const carousel = useCarousel({
-    items: heroDesserts,
-    initialIndex: initialHeroIndex,
-    reducedMotion,
-    transitionMs: 440,
-  });
-
-  const dessertCategories = useMemo(
-    () => categories.filter((c) => c.kind === "dessert" && (c.productCount ?? 1) > 0),
-    [categories]
+function MenuToggle({ t, open, onToggle, buttonRef }) {
+  return (
+    <button className="menu-toggle" type="button" ref={buttonRef} aria-expanded={open}
+      aria-controls={open ? "pastry-menu" : undefined} onClick={onToggle}>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14" />
+      </svg>
+      {open ? t.hero.catalogToggleClose : t.hero.catalogToggleOpen}
+    </button>
   );
+}
 
-  const visibleCatalogItems = useMemo(() => {
-    if (selectedCategory === "all") return catalogDesserts;
-    return catalogDesserts.filter((p) => p.categoryId === selectedCategory);
-  }, [catalogDesserts, selectedCategory]);
-
-  function handleServeFromCatalog(item) {
-    const served = carousel.selectById(item.id);
-    if (served) {
-      document.getElementById("desserts")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
-    }
+function Catalogue({ items, categories, hero, select, close, t, pickField, fieldLang, lang }) {
+  const [filter, setFilter] = useState("all");
+  const choices = categories.filter(c => items.some(item => item.categoryId === c.id));
+  const rows = items.filter(item => filter === "all" || item.categoryId === filter);
+  const title = useRef(null);
+  function focusMenu(node) {
+    if (!node || title.current) return;
+    title.current = node;
+    node.focus({preventScroll: true});
+    node.scrollIntoView({block: "start"});
   }
 
   return (
-    <section id="desserts" className="environmental-section dessert-hero" aria-label={t.nav.desserts}>
-      <div className="environmental-bg" aria-hidden="true">
-        <picture>
-          <source
-            media="(max-width: 899px)"
-            srcSet="/media/backgrounds/hero-marble-mobile-640.avif 640w, /media/backgrounds/hero-marble-mobile-1080.avif 1080w, /media/backgrounds/hero-marble-mobile-2160.avif 2160w"
-            sizes="100vw"
-            type="image/avif"
-          />
-          <source
-            media="(max-width: 899px)"
-            srcSet="/media/backgrounds/hero-marble-mobile-640.webp 640w, /media/backgrounds/hero-marble-mobile-1080.webp 1080w, /media/backgrounds/hero-marble-mobile-2160.webp 2160w"
-            sizes="100vw"
-            type="image/webp"
-          />
-          <source
-            media="(min-width: 900px)"
-            srcSet="/media/backgrounds/hero-marble-desktop-1280.avif 1280w, /media/backgrounds/hero-marble-desktop-1920.avif 1920w, /media/backgrounds/hero-marble-desktop-3840.avif 3840w"
-            sizes="100vw"
-            type="image/avif"
-          />
-          <source
-            media="(min-width: 900px)"
-            srcSet="/media/backgrounds/hero-marble-desktop-1280.webp 1280w, /media/backgrounds/hero-marble-desktop-1920.webp 1920w, /media/backgrounds/hero-marble-desktop-3840.webp 3840w"
-            sizes="100vw"
-            type="image/webp"
-          />
-          <img
-            src="/media/backgrounds/hero-marble-desktop-1920.webp"
-            alt=""
-            decoding="async"
-            fetchPriority="high"
-          />
-        </picture>
+    <section className="hero-catalog" id="pastry-menu" aria-labelledby="menu-heading">
+      <div className="catalog-heading-row">
+        <h2 id="menu-heading" tabIndex={-1} ref={focusMenu}>{t.hero.catalogToggleOpen}</h2>
+        <button type="button" className="catalog-close" onClick={close} aria-label={t.hero.catalogToggleClose}>×</button>
       </div>
-
-      <div className="container">
-        <p className="eyebrow" style={{ marginBottom: "0.75rem" }}>
-          {pickSetting(settings, "hero_eyebrow") || "Kūkotava · Kopš 2009. gada"}
-        </p>
-
-        {!isHydrating && heroDesserts.length === 0 ? (
-          <StatusState variant="inline" title={t.hero.emptyTitle} body={t.hero.emptyBody} />
-        ) : (
-          <DessertCarousel
-            isHydrating={isHydrating}
-            desserts={heroDesserts}
-            carousel={carousel}
-            t={t}
-            pickField={pickField}
-            catalogOpen={catalogOpen}
-            onToggleCatalog={() => setCatalogOpen((o) => !o)}
-          />
-        )}
-
-        {catalogOpen ? (
-          <div className="full-catalog-band" aria-label={t.hero.catalogToggleOpen}>
-            <div className="category-filter-row" role="tablist" aria-label={t.hero.allCategories}>
-              <button
-                type="button"
-                role="tab"
-                className={`category-filter-btn ${selectedCategory === "all" ? "is-active" : ""}`}
-                aria-selected={selectedCategory === "all"}
-                onClick={() => setSelectedCategory("all")}
-              >
-                {t.hero.allCategories}
-              </button>
-              {dessertCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  className={`category-filter-btn ${selectedCategory === cat.id ? "is-active" : ""}`}
-                  aria-selected={selectedCategory === cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                >
-                  {pickField(cat, "name")}
-                </button>
-              ))}
-            </div>
-
-            <div className="catalog-ledger-list">
-              {visibleCatalogItems.map((item) => {
-                const isPlatable = heroDesserts.some((h) => h.id === item.id);
-                const itemImg = item.imageSlug
-                  ? `/media/products/${item.imageSlug}-480.webp`
-                  : item.imageUrlCustom || null;
-                const statusLabel =
-                  item.availabilityStatus === "sold_out"
-                    ? t.hero.statusSoldOut
-                    : item.availabilityStatus === "unconfirmed"
-                      ? t.hero.statusUnconfirmed
-                      : t.hero.statusListed;
-
-                return (
-                  <article key={item.id} className="catalog-ledger-item">
-                    <div className="catalog-thumb">
-                      {itemImg ? (
-                        <img src={itemImg} alt={pickField(item, "name")} loading="lazy" />
-                      ) : (
-                        <span style={{ fontFamily: "var(--font-editorial)", fontSize: "1.1rem", color: "var(--color-antique-brass)" }}>
-                          K
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", alignItems: "baseline" }}>
-                        <strong style={{ fontFamily: "var(--font-editorial)", fontSize: "1.2rem" }}>
-                          {pickField(item, "name")}
-                        </strong>
-                        <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
-                          {item.priceEur !== null ? `€${item.priceEur.toFixed(2)}` : t.drinks.cafePricing}
-                        </span>
-                      </div>
-                      <p style={{ margin: "0.2rem 0 0.35rem", fontSize: "0.85rem", color: "var(--color-ink-muted)" }}>
-                        {pickField(item, "shortDescription") || statusLabel}
-                      </p>
-                      <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", fontSize: "0.75rem" }}>
-                        <span style={{ color: "var(--color-ink-muted)" }}>{statusLabel}</span>
-                        {!itemImg ? <span style={{ color: "var(--color-natural-walnut)" }}>· {t.hero.missingPhotoLabel}</span> : null}
-                        {isPlatable ? (
-                          <button
-                            type="button"
-                            className="hairline-action-btn"
-                            style={{ minHeight: "32px", fontSize: "0.72rem" }}
-                            onClick={() => handleServeFromCatalog(item)}
-                          >
-                            {t.hero.putOnPlate}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+      {choices.length > 0 && <div className="catalog-filters" role="group" aria-label={t.hero.allCategories}>
+        {[{id: "all"}, ...choices].map(c => (
+          <button type="button" key={c.id} onClick={() => setFilter(c.id)} aria-pressed={filter === c.id}
+            lang={fieldLang(c, "name")}>
+            {c.id === "all" ? t.hero.allCategories : pickField(c, "name")}
+          </button>
+        ))}
+      </div>}
+      <div className="catalog-list">
+        {rows.map(item => {
+          const image = mediaFor(item);
+          const index = hero.findIndex(p => p.id === item.id);
+          const status = item.availabilityStatus === "sold_out" ? t.hero.statusSoldOut :
+            !item.isAvailable || item.availabilityStatus === "unconfirmed" ? t.hero.statusUnconfirmed : t.hero.statusListed;
+          const name = pickField(item, "name");
+          return (
+            <article key={item.id} className="catalog-row" data-id={item.id}>
+              {image && <img className="catalog-thumb" src={image.thumbnail} alt="" width="90" height="80"
+                loading="lazy" onError={e => { e.currentTarget.hidden = true; }} />}
+              <div className="catalog-copy">
+                <div className="catalog-title">
+                  <h3 lang={fieldLang(item, "name")}>{name}</h3>
+                  <span>{formatPrice(item, t, lang)}</span>
+                </div>
+                {!item.isPrototypeAsset && <p lang={fieldLang(item, "shortDescription")}>{pickField(item, "shortDescription")}</p>}
+                <div className="catalog-actions">
+                  <span>{status}</span>
+                  {index >= 0 && <button className="catalog-serve" type="button"
+                    aria-label={t.hero.putOnPlate + " · " + name} onClick={() => select(index)}>{t.hero.putOnPlate}</button>}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
+    </section>
+  );
+}
+
+function Details({ product, t, pickField, fieldLang }) {
+  const facts = [
+    ["weight", product.weightG && product.weightG + " g"],
+    ["diameter", product.diameterCm && product.diameterCm + " cm"],
+    ["servings", product.servings],
+    ["ingredients", pickField(product, "ingredients")],
+    ["allergens", pickField(product, "allergens")],
+  ].filter(([, value]) => value);
+  if (!facts.length) return null;
+  return (
+    <details className="product-facts">
+      <summary>{t.hero.detailsShow}</summary>
+      <dl>{facts.map(([key, value]) => (
+        <div key={key}><dt>{t.hero[key]}</dt><dd lang={fieldLang(product, key)}>{value}</dd></div>
+      ))}</dl>
+    </details>
+  );
+}
+
+function Selection({ heroDesserts, initialHeroIndex, catalogDesserts, categories, reducedMotion, t, pickField, fieldLang, lang }) {
+  const motion = useShowcase(heroDesserts, initialHeroIndex, reducedMotion);
+  const [open, setOpen] = useState(false);
+  const button = useRef(null);
+  const product = motion.current;
+  const name = pickField(product, "name");
+  const price = product ? formatPrice(product, t, lang) : "";
+
+  function close(index) {
+    setOpen(false);
+    if (index != null) motion.goTo(index);
+    const target = index == null ? button.current : motion.stage.current;
+    target?.focus({preventScroll:true});
+    document.getElementById("desserts").scrollIntoView();
+  }
+
+  return (
+    <>
+      <div className="dessert-scene">
+        {product && <DessertProductStage motion={motion} reducedMotion={reducedMotion} t={t}
+          label={t.hero.plateTitle + " · " + name} />}
+        <div className="hero-editorial-column">
+          {product ? (
+            <ShowcaseCopy motion={motion} items={heroDesserts} kind="hero" t={t} lang={lang} fieldLang={fieldLang} pickField={pickField} />
+          ) : <><h1 id="hero-product-name">{t.hero.emptyTitle}</h1><p className="description">{t.hero.emptyBody}</p></>}
+          {product && <ShowcaseControls motion={motion} count={heroDesserts.length} labels={t.hero} kind="hero" name={name} price={price} />}
+          {catalogDesserts.length > 0 && <MenuToggle t={t} open={open} buttonRef={button}
+            onToggle={() => open ? close() : setOpen(true)} />}
+          {product && <Details key={product.id} product={product} t={t} pickField={pickField} fieldLang={fieldLang} />}
+        </div>
+      </div>
+      {open && <Catalogue items={catalogDesserts} categories={categories} hero={heroDesserts}
+        close={() => close()} select={close} t={t} lang={lang} pickField={pickField} fieldLang={fieldLang} />}
+    </>
+  );
+}
+
+export function DessertHero(props) {
+  return (
+    <section id="desserts" className="dessert-hero" tabIndex={-1} aria-label={props.t.nav.desserts}>
+      {props.isHydrating ? <div className="dessert-scene loading" role="status">{props.t.status.loading}</div> :
+        <Selection key={props.heroDesserts.map(item => item.id).join()} {...props} />}
     </section>
   );
 }

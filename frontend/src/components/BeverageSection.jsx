@@ -1,56 +1,31 @@
 import { BeverageCarousel } from "./BeverageCarousel";
-import { StatusState } from "./StatusState";
+import { formatPrice } from "../data/presentation";
 
-export function BeverageSection({ beverages, t, pickField, reducedMotion }) {
+function Waters({ items, t, pickField, fieldLang, lang }) {
+  if (!items.length) return null;
   return (
-    <section id="drinks" className="environmental-section beverage-section" aria-label={t.nav.drinks}>
-      <div className="environmental-bg" aria-hidden="true">
-        <picture>
-          <source
-            media="(max-width: 899px)"
-            srcSet="/media/backgrounds/drinks-walnut-mobile-640.avif 640w, /media/backgrounds/drinks-walnut-mobile-1080.avif 1080w, /media/backgrounds/drinks-walnut-mobile-2160.avif 2160w"
-            sizes="100vw"
-            type="image/avif"
-          />
-          <source
-            media="(max-width: 899px)"
-            srcSet="/media/backgrounds/drinks-walnut-mobile-640.webp 640w, /media/backgrounds/drinks-walnut-mobile-1080.webp 1080w, /media/backgrounds/drinks-walnut-mobile-2160.webp 2160w"
-            sizes="100vw"
-            type="image/webp"
-          />
-          <source
-            media="(min-width: 900px)"
-            srcSet="/media/backgrounds/drinks-walnut-desktop-1280.avif 1280w, /media/backgrounds/drinks-walnut-desktop-1920.avif 1920w, /media/backgrounds/drinks-walnut-desktop-3840.avif 3840w"
-            sizes="100vw"
-            type="image/avif"
-          />
-          <source
-            media="(min-width: 900px)"
-            srcSet="/media/backgrounds/drinks-walnut-desktop-1280.webp 1280w, /media/backgrounds/drinks-walnut-desktop-1920.webp 1920w, /media/backgrounds/drinks-walnut-desktop-3840.webp 3840w"
-            sizes="100vw"
-            type="image/webp"
-          />
-          <img
-            src="/media/backgrounds/drinks-walnut-desktop-1920.webp"
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
-      </div>
+    <div className="water-list">
+      <h3>{pickField(items[0], "categoryName") || t.nav.drinks}</h3>
+      <dl>{items.map(item => (
+        <div key={item.id}>
+          <dt lang={fieldLang(item, "name")}>{pickField(item, "name")}</dt>
+          <dd>{formatPrice(item, t, lang)}</dd>
+        </div>
+      ))}</dl>
+    </div>
+  );
+}
 
-      <div className="container">
-        {beverages.length === 0 ? (
-          <StatusState variant="inline" body={t.drinks.emptyBody} />
-        ) : (
-          <BeverageCarousel
-            beverages={beverages}
-            t={t}
-            pickField={pickField}
-            reducedMotion={reducedMotion}
-          />
-        )}
-      </div>
+export function BeverageSection({ beverages, ...props }) {
+  const available = beverages.filter(item => item.isAvailable && item.isPublic && item.isActive);
+  const cups = available.filter(item => item.vesselType === "cup");
+  const waters = available.filter(item => item.vesselType !== "cup");
+  const list = <Waters items={waters} {...props} />;
+  return (
+    <section id="drinks" className="drinks" aria-label={props.t.nav.drinks}>
+      {cups.length ? <BeverageCarousel items={cups} key={cups.map(item => item.id).join()} {...props}>
+        {list}
+      </BeverageCarousel> : <div className="drinks-empty">{waters.length ? list : props.t.drinks.emptyBody}</div>}
     </section>
   );
 }

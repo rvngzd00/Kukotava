@@ -1,106 +1,60 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  fetchPublicBeverages,
-  fetchPublicCategories,
-  fetchPublicProducts,
-  fetchPublicSettings,
-} from "../api/client";
-import { getBestProductUrl, preloadImage } from "./useImagePreloader";
+import { useEffect, useMemo, useState } from "react";
+import { fetchPublic } from "../api/client";
+import { localizedProduct } from "../i18n/pastries";
+import { eligible } from "../data/presentation";
 
-function isHeroEligibleDessert(item) {
-  return (
-    item &&
-    item.productType === "dessert" &&
-    item.isActive === true &&
-    item.isPublic === true &&
-    item.isAvailable === true &&
-    Boolean(item.media?.hasImage)
-  );
+const empty = [];
+
+function useResource(resource) {
+  const [state, setState] = useState({ loading: true });
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    let active = true;
+    // Defer one task so StrictMode's discarded mount cannot issue a second GET.
+    const start = setTimeout(async () => {
+      try {
+        const data = await fetchPublic(resource, controller.signal);
+        if (active) setState({ data });
+      } catch {
+        if (active) setState({ error: true });
+      } finally {
+        clearTimeout(timeout);
+      }
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(start);
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [resource, attempt]);
+  return { ...state, reload() { setState({loading: true}); retry(n => n + 1); } };
 }
 
 export function useProducts() {
-  const [status, setStatus] = useState("loading");
-  const [allProducts, setAllProducts] = useState([]);
-  const [beverages, setBeverages] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [settings, setSettings] = useState({});
-  const [branches, setBranches] = useState([]);
-  const [initialHeroIndex, setInitialHeroIndex] = useState(0);
+  const products = useResource("products");
+  const drinks = useResource("beverages");
+  const categories = useResource("categories");
+  const site = useResource("settings");
+  const [seed] = useState(Math.random);
 
-  const didPickRandomRef = useRef(false);
-
-  const loadData = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const useBoot = !import.meta.env.VITE_API_BASE_URL && !didPickRandomRef.current && window.__KUKOTAVA_BOOT__;
-      const boot = useBoot ? window.__KUKOTAVA_BOOT__ : null;
-      if (boot) {
-        window.__KUKOTAVA_BOOT__ = null;
-      }
-
-      const [prodBoot, bevJson, catJson, setJson] = await Promise.all([
-        boot ? boot.productsPromise : fetchPublicProducts().then((json) => ({ json, chosenHeroId: null })),
-        boot ? boot.beveragesPromise : fetchPublicBeverages(),
-        boot ? boot.categoriesPromise : fetchPublicCategories(),
-        boot ? boot.settingsPromise : fetchPublicSettings(),
-      ]);
-
-      const fetchedProducts = prodBoot.json?.products || [];
-      const fetchedBeverages = bevJson.beverages || [];
-      const fetchedCategories = catJson.categories || [];
-      const eligible = fetchedProducts.filter(isHeroEligibleDessert);
-
-      let chosenIdx = 0;
-      if (!didPickRandomRef.current && eligible.length > 0) {
-        didPickRandomRef.current = true;
-        const bootIdx = prodBoot.chosenHeroId
-          ? eligible.findIndex((p) => p.id === prodBoot.chosenHeroId)
-          : -1;
-        chosenIdx = bootIdx >= 0 ? bootIdx : Math.floor(Math.random() * eligible.length);
-      }
-
-      const activeHeroItem = eligible[chosenIdx];
-      const heroDessertUrl = getBestProductUrl(activeHeroItem);
-      if (heroDessertUrl) {
-        preloadImage(heroDessertUrl);
-      }
-
-      setAllProducts(fetchedProducts);
-      setBeverages(fetchedBeverages);
-      setCategories(fetchedCategories);
-      setSettings(setJson.settings || {});
-      setBranches(setJson.branches || []);
-      setInitialHeroIndex(chosenIdx);
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const heroDesserts = useMemo(
-    () => allProducts.filter(isHeroEligibleDessert),
-    [allProducts]
-  );
-
-  const catalogDesserts = useMemo(
-    () => allProducts.filter((p) => p.productType === "dessert"),
-    [allProducts]
-  );
+  const catalogDesserts = useMemo(() => (products.data?.products || empty)
+    .filter(p => p.productType === "dessert" && p.isActive && p.isPublic).map(localizedProduct), [products.data]);
+  const heroDesserts = useMemo(() => catalogDesserts.filter(eligible), [catalogDesserts]);
+  const resources = [products, drinks, categories, site];
 
   return {
-    status,
-    reload: loadData,
+    isHydrating: !!products.loading,
+    loading: resources.some(r => r.loading),
+    failures: resources.filter(r => r.error),
     heroDesserts,
     catalogDesserts,
-    allProducts,
-    beverages,
-    categories,
-    settings,
-    branches,
-    initialHeroIndex,
+    initialHeroIndex: Math.floor(seed * heroDesserts.length),
+    beverages: drinks.data?.beverages || empty,
+    categories: categories.data?.categories || empty,
+    settings: site.data?.settings || {},
+    branches: site.data?.branches || empty,
   };
 }

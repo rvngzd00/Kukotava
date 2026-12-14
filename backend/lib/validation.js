@@ -81,10 +81,16 @@ export function validateProductPayload(body, { isPatch = false } = {}) {
     }
   }
 
-  if (body.isAvailable !== undefined) data.is_available = body.isAvailable ? 1 : 0;
-  if (body.isActive !== undefined) data.is_active = body.isActive ? 1 : 0;
-  if (body.isPublic !== undefined) data.is_public = body.isPublic ? 1 : 0;
-  if (body.isFeatured !== undefined) data.is_featured = body.isFeatured ? 1 : 0;
+  for (const [field, column] of Object.entries({
+    isAvailable: "is_available", isActive: "is_active", isPublic: "is_public",
+    isFeatured: "is_featured", isPrototypeAsset: "is_prototype_asset", isHot: "is_hot",
+  })) {
+    const flag = body[field];
+    if (flag === undefined) continue;
+    if (typeof flag === "boolean" || flag === 0 || flag === 1) data[column] = Number(flag);
+    else errors.push(field + " must be a boolean or numeric 0/1.");
+  }
+
   if (body.displayOrder !== undefined) data.display_order = cleanNum(body.displayOrder, { min: 0, max: 9999, fallback: 0, integer: true });
 
   if (body.imageSlug !== undefined) data.image_slug = cleanOptString(body.imageSlug, 120);
@@ -96,7 +102,6 @@ export function validateProductPayload(body, { isPatch = false } = {}) {
       data.image_url_custom = url;
     }
   }
-  if (body.isPrototypeAsset !== undefined) data.is_prototype_asset = body.isPrototypeAsset ? 1 : 0;
 
   if (body.visualConfig && typeof body.visualConfig === "object") {
     const vc = body.visualConfig;
@@ -118,7 +123,6 @@ export function validateProductPayload(body, { isPatch = false } = {}) {
     }
   }
   if (body.liquidPreset !== undefined) data.liquid_preset = cleanOptString(body.liquidPreset, 60);
-  if (body.isHot !== undefined) data.is_hot = body.isHot ? 1 : 0;
   if (body.sourceNote !== undefined) data.source_note = cleanOptString(body.sourceNote, 600);
 
   return { errors, data };

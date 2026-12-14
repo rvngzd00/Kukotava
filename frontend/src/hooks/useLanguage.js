@@ -34,19 +34,17 @@ export function useLanguage() {
     document.title = dict.siteTitle;
   }, [lang]);
 
-  const pickField = useCallback(
-    (item, prefix) => {
-      if (!item) return "";
-      if (lang === "ru") {
-        return item[`${prefix}Ru`] || item[`${prefix}En`] || item[`${prefix}Lv`] || "";
-      }
-      if (lang === "en") {
-        return item[`${prefix}En`] || item[`${prefix}Lv`] || "";
-      }
-      return item[`${prefix}Lv`] || item[`${prefix}En`] || "";
-    },
-    [lang]
-  );
+  const fieldLang = useCallback((item, prefix) => {
+    if (lang === "ru" && item?.[prefix + "Ru"]) return "ru";
+    if (lang !== "lv" && item?.[prefix + "En"]) return "en";
+    if (item?.[prefix + "Lv"]) return "lv";
+    return item?.[prefix + "En"] ? "en" : lang;
+  }, [lang]);
+
+  const pickField = useCallback((item, prefix) => {
+    const code = fieldLang(item, prefix);
+    return item?.[prefix + code[0].toUpperCase() + code[1]] || "";
+  }, [fieldLang]);
 
   const pickSetting = useCallback(
     (settings, keyPrefix) => {
@@ -67,6 +65,7 @@ export function useLanguage() {
     setLang,
     t: TRANSLATIONS[lang] || TRANSLATIONS.lv,
     pickField,
+    fieldLang,
     pickSetting,
   };
 }

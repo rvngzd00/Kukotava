@@ -10,105 +10,34 @@ import { InteriorShowcase } from "./components/InteriorShowcase";
 import { BrandStory } from "./components/BrandStory";
 import { LocationSection } from "./components/LocationSection";
 import { Footer } from "./components/Footer";
-import { StatusState } from "./components/StatusState";
 
 export default function App() {
-  const { lang, setLang, t, pickField, pickSetting } = useLanguage();
+  const language = useLanguage();
+  const { t } = language;
   const reducedMotion = useReducedMotion();
-  const {
-    status,
-    reload,
-    heroDesserts,
-    catalogDesserts,
-    beverages,
-    categories,
-    settings,
-    branches,
-    initialHeroIndex,
-  } = useProducts();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  if (status === "error") {
-    return (
-      <StatusState
-        variant="error"
-        title={t.status.errorTitle}
-        body={t.status.errorBody}
-        actionLabel={t.status.retry}
-        onAction={reload}
-      />
-    );
-  }
+  const { failures, loading, settings, branches, beverages, ...desserts } = useProducts();
+  const [active, setActive] = useState("desserts");
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div id="top">
-      <a href="#desserts" className="skip-link">
-        {t.skipToContent}
-      </a>
-
-      <Navbar
-        lang={lang}
-        setLang={setLang}
-        t={t}
-        mobileOpen={mobileMenuOpen}
-        onToggleMobile={() => setMobileMenuOpen((v) => !v)}
-      />
-
-      <MobileNavigation
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        lang={lang}
-        setLang={setLang}
-        t={t}
-      />
-
+      <a href="#desserts" className="skip-link">{t.skipToContent}</a>
+      <Navbar {...language} active={active} setActive={setActive} mobileOpen={mobileOpen} onToggleMobile={() => setMobileOpen(true)} loading={loading} />
+      <MobileNavigation {...language} active={active} open={mobileOpen} onClose={() => setMobileOpen(false)} />
       <main>
-        <DessertHero
-          isHydrating={status === "loading"}
-          heroDesserts={heroDesserts}
-          catalogDesserts={catalogDesserts}
-          categories={categories}
-          initialHeroIndex={initialHeroIndex}
-          settings={settings}
-          t={t}
-          pickField={pickField}
-          pickSetting={pickSetting}
-          reducedMotion={reducedMotion}
-        />
-
-        <BeverageSection
-          beverages={beverages}
-          t={t}
-          pickField={pickField}
-          reducedMotion={reducedMotion}
-        />
-
+        {failures.length > 0 && (
+          <aside className="fetch-error" role="alert">
+            {t.status.errorTitle}
+            <button type="button" onClick={() => failures.forEach(f => f.reload())}>{t.status.retry}</button>
+          </aside>
+        )}
+        <DessertHero {...language} {...desserts} reducedMotion={reducedMotion} />
+        <BeverageSection {...language} beverages={beverages} reducedMotion={reducedMotion} />
         <InteriorShowcase t={t} reducedMotion={reducedMotion} />
-
-        <BrandStory
-          settings={settings}
-          t={t}
-          pickSetting={pickSetting}
-          reducedMotion={reducedMotion}
-        />
-
-        <LocationSection
-          branches={branches}
-          settings={settings}
-          t={t}
-          pickField={pickField}
-          reducedMotion={reducedMotion}
-        />
+        <BrandStory {...language} settings={settings} reducedMotion={reducedMotion} />
+        <LocationSection {...language} branches={branches} settings={settings} reducedMotion={reducedMotion} />
       </main>
-
-      <Footer
-        settings={settings}
-        branches={branches}
-        t={t}
-        pickField={pickField}
-        pickSetting={pickSetting}
-      />
+      <Footer {...language} settings={settings} branches={branches} />
     </div>
   );
 }

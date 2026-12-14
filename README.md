@@ -1,71 +1,60 @@
-# Kūkotava — Premium Interactive Café Website & Protected CMS
+# Kūkotava
 
-Production-grade web platform for **Kūkotava** (Riga, Latvia · established 2009), crafted around a tactile café tabletop experience featuring Kūkotava’s double-rimmed porcelain plate, porcelain cup & saucer, handmade European pâtisserie photography, and a protected Next.js CMS.
+The café website uses React, Vite, CSS and GSAP. The Next.js application serves the CMS and public API.
 
----
+| Directory | Contents |
+| --- | --- |
+| `frontend/` | Website, public media, fonts and browser tests |
+| `backend/` | API and CMS at `/admin`. The `public/media` symlink serves the same files as the frontend. |
+| `assets/` | Source artwork for branded porcelain, product cutouts, CMS prototypes and the table photograph |
+| `data/` | SQLite database, uploads, CSV import and media generation |
 
-## Architecture & Directory Structure
+## Temporary Vercel proposal
 
-```text
-/
-├── frontend/        # Pure React + Vite SPA (JS, JSX, Pure CSS; react + react-dom only)
-├── backend/         # Next.js (JS) REST API + Protected Admin CMS (/admin)
-├── assets/          # Supplied 4K masters, optimized AVIF/WebP derivatives, 4K backgrounds
-├── data/            # Supplied product CSV, import/asset scripts, SQLite database & uploads
-└── documentation/   # Audit logs, architecture, CMS guide, asset guide, QA & Lighthouse report
+The [Vercel build configuration](https://vercel.com/docs/project-configuration/vercel-json) selects the static demo for the repository root or the `frontend/` directory. Only `frontend/dist` is published. The build reads the checked-in public menu at `frontend/src/data/demo.json` and needs no backend, credentials or database. The demo has a noindex tag. Anyone with access to the site can still read its menu.
+
+- Run `npm run dev:demo --prefix frontend` to preview locally without a backend.
+- Run `npm run build:demo --prefix frontend` to generate the static site. Run `node frontend/tests/demo.mjs` to check it in Chrome with API access blocked.
+- To update the snapshot, run `node data/export-demo.mjs` locally against the intended database, review the exported JSON and rebuild. The exporter stops if it encounters a custom upload that requires local artwork.
+- After approval, deploy the backend separately. Set `VITE_DATA_MODE=live` and `VITE_API_BASE_URL` to the backend origin in Vercel, allow the frontend origin in `ALLOWED_ORIGINS`, then redeploy. With same-origin API routing, omit `VITE_API_BASE_URL`. Standard local `dev` and `build` commands already use the live API.
+
+## Local setup
+
+Use Node.js 22.23 or a compatible newer version with `node:sqlite`. Install from the lockfiles at the repository root.
+
+```sh
+npm ci --prefix data
+npm ci --prefix backend
+npm ci --prefix frontend
 ```
 
----
+For a new installation, use `.env.example` to configure `backend/.env.local`. Set a private `SESSION_SECRET` and check the database and upload paths. Keep existing local configuration intact.
 
-## Quick Start (Local Production / Development)
+Only initialize an empty database. The importer can overwrite existing product records. Supply `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` through the shell environment for the first account. Run `npm run import --prefix data` with the same `DATABASE_PATH` as the backend. The default is `data/kukotava.sqlite`.
 
-### 1. Environment Variables
-Copy values from `.env.example` into `backend/.env.local` (never commit real secrets):
-```bash
-cp .env.example backend/.env.local
-# Edit backend/.env.local with a 32+ char SESSION_SECRET
+Run each server in its own terminal.
+
+```sh
+npm run dev --prefix backend
+npm run dev --prefix frontend
 ```
 
-### 2. Asset Derivatives & Database Seeding
-```bash
-cd data
-npm install
-node build-assets.mjs
-ADMIN_BOOTSTRAP_EMAIL="owner@kukotava.example" \
-ADMIN_BOOTSTRAP_PASSWORD="YourStrongPassword123!" \
-node import-csv.mjs
+Open [the website](http://localhost:5173) or [the CMS](http://localhost:3001/admin). The frontend proxies `/api` to port 3001. Configure `VITE_API_PROXY_TARGET` for another local backend or `VITE_API_BASE_URL` and `ALLOWED_ORIGINS` for separate public origins.
+
+## Products and artwork
+
+Edit products, categories, opening hours and links in the CMS. The plate shows active, public, available desserts with usable imagery. Sold-out, unconfirmed and prototype entries stay out of rotation. Custom uploads take priority over built-in images.
+
+Use `assets/products/kuk-NNN.png` for a transparent product master and `kuk-NNN-angle.png` for an alternate view. Run `npm run assets --prefix data` after changing source artwork. It updates the public variants, menu thumbnails and `frontend/src/data/cutouts.json`. Built-in placement is defined in `frontend/src/data/presentation.js`. The scene files in `frontend/public/media/v2/` and the drink texture in `media/table/liquids.webp` are supplied directly.
+
+## Builds and checks
+
+Run `npm run build --prefix backend` and `npm run build --prefix frontend`. Serve `frontend/dist/` and route `/api` and `/admin` to the backend. Use `npm run start --prefix backend` for the production server. Keep the database and uploaded files on persistent storage. Back up SQLite with its online backup command and copy the uploads directory before importing or replacing data.
+
+With Chrome installed, the backend running and `npm run preview --prefix frontend` on port 4173, run the browser checks from the repository root.
+
+```sh
+node frontend/tests/site.mjs
 ```
 
-### 3. Run Backend & Protected CMS (`:3001`)
-```bash
-cd backend
-npm install
-npm run build
-npm run start
-```
-Access the Admin CMS at `http://localhost:3001/admin`.
-
-### 4. Run Pure React Frontend SPA (`:5173` dev or `:4173` preview)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
----
-
-## Mandatory Dependency Policy (`frontend/package.json`)
-- **Runtime dependencies:** `react`, `react-dom` ONLY.
-- **Dev dependencies:** `vite`, `@vitejs/plugin-react` ONLY.
-- Zero TypeScript, zero CSS frameworks, zero carousel/animation/i18n/map packages.
-
----
-
-## Documentation Index
-- [Phase 1 Audit & Inventory](documentation/phase1-audit.md)
-- [Missing Assets & Visual Calibration](documentation/missing-assets.md)
-- [Architecture & SQLite Database](documentation/architecture.md)
-- [CMS Owner Guide](documentation/cms-guide.md)
-- [Asset Replacement Guide](documentation/asset-replacement-guide.md)
-- [Deployment & Security Guide](documentation/deployment.md)
-- [QA & Lighthouse Verification Report](documentation/qa-lighthouse-report.md)
+Append a group such as `assets`, `catalogue`, `motion`, `resilience` or `navigation` for a targeted run. Use `QA_URL` to change the server. Reports go to the ignored `frontend/test-results/` directory or the path in `QA_DIR`.

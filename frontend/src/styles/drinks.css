@@ -1,0 +1,62 @@
+.drinks {
+  --gold: #f0cea0; --muted: #f2ebe0; --line: #ffffff52;
+  background: #152431; color: #fffcf4;
+}
+.drinks-empty { padding: 5rem var(--edge) }
+.beverage-scene-grid {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1.17fr);
+  min-height: max(86svh, min(55vw,1040px));
+  padding: clamp(70px,6vw,120px) max(var(--edge), (100vw - 1720px)/2);
+  background: linear-gradient(90deg, #121b24fa, #151d25ed 25%, #161a1eb0 43%, transparent 65%),
+    url("/media/v2/kukotava-drinks-marble-desktop.avif") center / cover;
+}
+.beverage-editorial { grid-area: 1 / 1; padding-inline: min(4vw,80px) 2vw }
+.beverage-title { font-size:clamp(3rem,5.25vw,6.6rem) }
+.price-at-cafe { display:block; font-size: .94rem; margin-top:1rem; color:var(--gold) }
+.drinks .progress > div { background:var(--line) }
+@media (hover:hover) {
+  .beverage-arrow:hover { color:var(--blue); background:var(--paper) }
+}
+.water-list { max-width: 27rem; padding-top: 25px; border-top: 1px solid var(--line) }
+.water-list h3 { font-size:1.75rem; margin-bottom:12px }
+.water-list dl > div { display:flex; justify-content:space-between; color:var(--muted); line-height:1.92 }
+.beverage-vessel-stage { grid-area: 1 / 2; align-self: stretch; display: grid; align-items:center }
+.cup-drag { width:100%; max-width:840px; margin: min(14vw,270px) auto 0; pointer-events:none; position: relative }
+.cup-drag::before {
+  content:""; position:absolute; inset:76% 1% 3% 6%; background: #27170fb8;
+  filter: blur(min(1.3vw,20px)); border-radius: 50%; transform: rotate(2deg);
+}
+.cup-artwork { aspect-ratio:3/2; position:relative }
+.cup-artwork img { position:absolute; inset:0; width:100% }
+.cup-liquid-aperture {
+  position:absolute; left:20.7%; top:13.8%; width:59.1%; height:21.4%; overflow:hidden;
+  border-radius:50%; background: #cabaa5; isolation:isolate;
+}
+.liquid-fill {
+  position:absolute; inset:0; border-radius:50%;
+  background: #804220 url("/media/table/liquids.webp") 0 0 / 300% 200% no-repeat;
+  box-shadow: inset 0 4px 10px #3916087a, inset 0 1px 3px #241204ce;
+}
+.liquid-fill.cappuccino { background-position:50% 0 }
+.liquid-fill.latte { background-position:100% 0 }
+.liquid-fill.hot-chocolate { background-position:0 100%; background-color:#46271b }
+.liquid-fill.tea { background-position:50% 100% }
+.liquid-fill.espresso { top: 8%; bottom:-3% }
+.no-cup { visibility:hidden }
+@media (min-width:701px) and (max-width:980px) {
+  .beverage-editorial { padding-left:0 }
+  .beverage-scene-grid { min-height: 74svh; background-position:58% center }
+  .cup-drag { margin-top:25vw }
+}
+@media (max-width:700px) {
+  .beverage-scene-grid { display:block; padding:0; background:none }
+  .beverage-vessel-stage {
+    background: linear-gradient(0deg,#152431,transparent 15%),
+      url("/media/v2/kukotava-drinks-marble-desktop.avif") 63% center / cover;
+    height: min(90vw,540px);
+  }
+  .cup-drag { margin-top: min(13vw,74px); width:87%; max-width:525px }
+  .beverage-editorial { text-align:center; padding: 26px var(--edge) 58px }
+  .beverage-title { font-size:clamp(2.5rem,11.6vw,3.8rem) }
+  .water-list { margin: 32px auto 0 }
+}

@@ -1,123 +1,34 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { NavigationLinks } from "./Navbar";
 import { SUPPORTED_LANGUAGES } from "../i18n/translations";
 
-export function MobileNavigation({ open, onClose, lang, setLang, t }) {
-  const drawerRef = useRef(null);
-  const closeBtnRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeBtnRef.current?.focus();
-
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key === "Tab" && drawerRef.current) {
-        const focusables = drawerRef.current.querySelectorAll(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onClose]);
-
-  const links = [
-    { href: "#top", label: t.nav.home },
-    { href: "#desserts", label: t.nav.desserts },
-    { href: "#drinks", label: t.nav.drinks },
-    { href: "#atmosphere", label: t.nav.atmosphere },
-    { href: "#about", label: t.nav.about },
-    { href: "#location", label: t.nav.location },
-    { href: "#contact", label: t.nav.contact },
-  ];
+export function MobileNavigation({ open, onClose, lang, setLang, t, active }) {
+  const drawer = useRef(null);
+  useLayoutEffect(() => {
+    const node = drawer.current;
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 1000px)");
+    function checkWidth() {
+      if (!desktop.matches) return;
+      node.close();
+      document.querySelector(".brand-mark-link").focus({preventScroll:true});
+    }
+    node.showModal();
+    desktop.addEventListener("change", checkWidth);
+    return () => desktop.removeEventListener("change", checkWidth);
+  }, [open]);
 
   return (
-    <>
-      <div
-        className={`mobile-drawer-overlay ${open ? "is-open" : ""}`}
-        aria-hidden={!open}
-        onClick={onClose}
-      />
-      <aside
-        id="mobile-nav-drawer"
-        ref={drawerRef}
-        className={`mobile-drawer ${open ? "is-open" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-hidden={!open}
-        aria-label={t.nav.menuOpen}
-      >
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <img
-              src="/media/brand/logo-official-480.webp"
-              alt="Kūkotava"
-              style={{ height: "34px", width: "auto" }}
-            />
-            <button
-              ref={closeBtnRef}
-              type="button"
-              className="hamburger-btn"
-              aria-label={t.nav.menuClose}
-              aria-expanded={open}
-              onClick={onClose}
-              tabIndex={open ? 0 : -1}
-            >
-              <span aria-hidden="true" style={{ fontSize: "1.15rem", lineHeight: 1 }}>✕</span>
-            </button>
-          </div>
-
-          <nav aria-label={t.nav.menuOpen}>
-            <ul className="mobile-drawer-nav">
-              {links.map((item) => (
-                <li key={item.href}>
-                  <a href={item.href} onClick={onClose} tabIndex={open ? 0 : -1}>
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+    <dialog id="mobile-nav-drawer" ref={drawer} className="mobile-drawer" aria-label={t.nav.menuOpen}
+      onClose={onClose} onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>
+      <div className="drawer-inner">
+        <button type="button" className="drawer-close" aria-label={t.nav.menuClose} onClick={() => drawer.current.close()}>×</button>
+        <NavigationLinks t={t} active={active} mobile onSelect={() => drawer.current.close()} />
+        <div className="drawer-langs" role="group" aria-label={t.nav.langLabel}>
+          {SUPPORTED_LANGUAGES.map(code => <button key={code} type="button" aria-pressed={lang === code}
+            onClick={() => setLang(code)}>{code.toUpperCase()}</button>)}
         </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem" }}>
-          <div className="lang-switcher" role="group" aria-label={t.nav.langLabel}>
-            {SUPPORTED_LANGUAGES.map((code) => (
-              <button
-                key={code}
-                type="button"
-                className={`lang-btn ${lang === code ? "is-active" : ""}`}
-                onClick={() => setLang(code)}
-                tabIndex={open ? 0 : -1}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-            Tērbatas iela 12-1
-          </span>
-        </div>
-      </aside>
-    </>
+      </div>
+    </dialog>
   );
 }

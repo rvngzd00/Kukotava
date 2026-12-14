@@ -1,3 +1,4 @@
+import { publicSettings } from "@/lib/publicSettings";
 import { getDb, formatBranchRow, getSettingsMap } from "@/lib/db";
 import { jsonWithCors, handleCorsPreflight } from "@/lib/cors";
 
@@ -8,7 +9,7 @@ export function OPTIONS(request) {
 export async function GET(request) {
   try {
     const db = getDb();
-    const settings = getSettingsMap(db);
+    const settings = publicSettings(getSettingsMap(db));
     const branchRows = db
       .prepare("SELECT * FROM branches WHERE is_active = 1 ORDER BY is_primary DESC, display_order ASC")
       .all();

@@ -1,79 +1,90 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SUPPORTED_LANGUAGES } from "../i18n/translations";
 
-export function Navbar({ lang, setLang, t, mobileOpen, onToggleMobile }) {
+const sections = ["desserts", "drinks", "atmosphere", "about", "location", "contact"];
+
+export function NavigationLinks({ t, active, onSelect, mobile = false }) {
+  return (
+    <nav aria-label={t.nav.menuOpen}>
+      <ul className={mobile ? "mobile-drawer-nav" : "nav-desktop-links"}>
+        {sections.map(id => (
+          <li key={id}><a href={"#" + id} aria-current={id === active ? "location" : undefined}
+            onClick={onSelect}>{t.nav[id]}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function Navbar({ lang, setLang, t, mobileOpen, onToggleMobile, loading, active, setActive }) {
   const [scrolled, setScrolled] = useState(false);
+  const initialHash = useRef(window.location.hash);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 28);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    let frame;
+    function update() {
+      frame = null;
+      const y = window.scrollY;
+      setScrolled(y > 20);
+      let current = "desserts";
+      if (y + window.innerHeight >= document.documentElement.scrollHeight - 3) {
+        current = "contact";
+      } else {
+        const line = Math.max(100, Math.min(290, window.innerHeight * .34));
+        for (const id of sections.slice(1)) {
+          const section = document.getElementById(id);
+          if (section && section.getBoundingClientRect().top <= line) current = id;
+        }
+      }
+      setActive(current);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.querySelector("main"));
+    const events = ["scroll", "resize", "hashchange", "pageshow"];
+    events.forEach(event => window.addEventListener(event, schedule, { passive: true }));
+    update();
+    return () => {
+      events.forEach(event => window.removeEventListener(event, schedule));
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [setActive]);
 
-  const links = [
-    { href: "#top", label: t.nav.home },
-    { href: "#desserts", label: t.nav.desserts },
-    { href: "#drinks", label: t.nav.drinks },
-    { href: "#atmosphere", label: t.nav.atmosphere },
-    { href: "#about", label: t.nav.about },
-    { href: "#location", label: t.nav.location },
-    { href: "#contact", label: t.nav.contact },
-  ];
+  useEffect(() => {
+    if (loading || !initialHash.current) return;
+    let live = true;
+    document.fonts.ready.then(() => {
+      if (!live || initialHash.current !== window.location.hash) return;
+      const id = initialHash.current.slice(1);
+      if (id === "top" || sections.includes(id)) document.getElementById(id)?.scrollIntoView({behavior: "instant"});
+      initialHash.current = "";
+    });
+    return () => { live = false; };
+  }, [loading]);
 
   return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+    <header className={"site-header" + (scrolled ? " is-scrolled" : "")}>
       <div className="nav-inner">
         <a href="#top" className="brand-mark-link" aria-label="Kūkotava">
-          <picture>
-            <source srcSet="/media/brand/logo-official-480.avif 480w, /media/brand/logo-official-960.avif 960w" type="image/avif" />
-            <source srcSet="/media/brand/logo-official-480.webp 480w, /media/brand/logo-official-960.webp 960w" type="image/webp" />
-            <img
-              src="/media/brand/logo-official-480.png"
-              alt="Kūkotava kopš 2009"
-              className="brand-mark-img"
-              width="128"
-              height="48"
-            />
-          </picture>
+          <img src="/media/brand/logo-official-480.webp" alt="Kūkotava" width="480" height="180" />
         </a>
-
-        <nav aria-label="Galvenā navigācija">
-          <ul className="nav-desktop-links">
-            {links.map((item) => (
-              <li key={item.href}>
-                <a href={item.href}>{item.label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
+        <NavigationLinks t={t} active={active} />
         <div className="nav-controls">
-          <div className="lang-switcher" role="group" aria-label={t.nav.langLabel}>
-            {SUPPORTED_LANGUAGES.map((code) => (
-              <button
-                key={code}
-                type="button"
-                className={`lang-btn ${lang === code ? "is-active" : ""}`}
-                aria-pressed={lang === code}
-                onClick={() => setLang(code)}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="hamburger-btn"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileOpen ? t.nav.menuClose : t.nav.menuOpen}
-            onClick={onToggleMobile}
-          >
-            <span className="hamburger-line" aria-hidden="true" />
-            <span className="hamburger-line" aria-hidden="true" />
-            <span className="hamburger-line" aria-hidden="true" />
+          <label className="locale">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/>
+            </svg>
+            <select aria-label={t.nav.langLabel} value={lang} onChange={event => setLang(event.target.value)}>
+              {SUPPORTED_LANGUAGES.map(code => <option key={code} value={code}>{code.toUpperCase()}</option>)}
+            </select>
+            <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg>
+          </label>
+          <button type="button" className="hamburger-btn" aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer" aria-label={t.nav.menuOpen} onClick={onToggleMobile}>
+            <span/><span/>
           </button>
         </div>
       </div>

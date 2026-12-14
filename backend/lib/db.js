@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const GLOBAL_KEY = "__kukotava_sqlite_db";
+const ANGLE_VIEW_PRODUCT_SLUGS = new Set(["kuk-001", "kuk-011", "kuk-012", "kuk-013", "kuk-014", "kuk-015"]);
 
 export function getDatabasePath() {
   if (process.env.DATABASE_PATH) {
@@ -38,6 +39,9 @@ export function resolveProductMedia(row) {
       fallback: custom,
       srcSetAvif: null,
       srcSetWebp: null,
+      sideViewFallback: null,
+      sideViewSrcSetAvif: null,
+      sideViewSrcSetWebp: null,
       widths: null,
     };
   }
@@ -48,16 +52,23 @@ export function resolveProductMedia(row) {
       fallback: null,
       srcSetAvif: null,
       srcSetWebp: null,
+      sideViewFallback: null,
+      sideViewSrcSetAvif: null,
+      sideViewSrcSetWebp: null,
       widths: null,
     };
   }
   const base = `/media/products/${row.image_slug}`;
+  const sideViewBase = ANGLE_VIEW_PRODUCT_SLUGS.has(row.image_slug) ? `${base}-angle` : null;
   return {
     hasImage: true,
     isCustomUpload: false,
     fallback: `${base}-900.png`,
     srcSetAvif: `${base}-480.avif 480w, ${base}-900.avif 900w, ${base}-master.avif 1400w`,
     srcSetWebp: `${base}-480.webp 480w, ${base}-900.webp 900w, ${base}-master.webp 1400w`,
+    sideViewFallback: sideViewBase ? `${sideViewBase}-900.webp` : null,
+    sideViewSrcSetAvif: sideViewBase ? `${sideViewBase}-480.avif 480w, ${sideViewBase}-900.avif 900w, ${sideViewBase}-master.avif 1254w` : null,
+    sideViewSrcSetWebp: sideViewBase ? `${sideViewBase}-480.webp 480w, ${sideViewBase}-900.webp 900w, ${sideViewBase}-master.webp 1254w` : null,
     masterPng: `${base}-master.png`,
   };
 }
