@@ -71,9 +71,7 @@ export function DessertProductStage({ motion, reducedMotion, label, t }) {
         {plate === 2 ? <div className="plate-backup" /> : <img className="stage-plate" alt="" width="1400" height="1400" draggable="false"
           src={plate ? "/media/brand/plate-clean-960.png" : "/media/v2/plate-transparent.webp"}
           fetchPriority="high" onError={() => setPlate(plate + 1)} />}
-        <div className="pastry-drag">
-          {motion.actors.map((item, i) => <Pastry key={item.id} product={item} incoming={i === 1} onReady={motion.onReady} />)}
-        </div>
+        {motion.actors.map((item, i) => <Pastry key={item.id} product={item} incoming={i === 1} onReady={motion.onReady} />)}
       </div>
     </div>
   );

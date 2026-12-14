@@ -136,20 +136,73 @@ async function viewports(){
     save();
   }
 }
-async function drag(p,stage,dx,touch=false,cancel=false,photo=false){
+async function drag(p,stage,dx,{touch=false,cancel=false,photo=false,dy=0,hold=0,wait=850}={}){
   const box=await p.locator(stage).boundingBox();
   const x=box.x+box.width/2,y=box.y+box.height/2;
   if(touch){
     const c=await p.context().newCDPSession(p);
-    for(let i=0;i<=8;i++) await c.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",touchPoints:[{x:x+dx*i/8,y}]});
+    for(let i=0;i<=8;i++) await c.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",touchPoints:[{x:x+dx*i/8,y:y+dy*i/8}]});
+    if(hold)await sleep(hold);
     await c.send("Input.dispatchTouchEvent",{type:cancel?"touchCancel":"touchEnd",touchPoints:[]});
     await c.detach();
   } else {
-    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y,{steps:10});
+    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y+dy,{steps:10});
+    if(hold)await sleep(hold);
     if(photo) await shot(p,"transition-frames/drag");
     await p.mouse.up();
   }
-  await sleep(850);
+  await sleep(wait);
+}
+async function gestures(){
+  for(const [w,h] of [[1440,900],[390,844]]){
+    const touch=w<700;
+    const p=await open(w,h);
+    await go(p);
+    assert.equal(await p.evaluate(()=>scrollY),0);
+    if(touch){
+      await jump(p,"#drinks");
+      assert(await p.evaluate(()=>scrollY>500));
+      await p.reload();
+      await p.waitForSelector("#hero-product-name");
+      await p.waitForLoadState("networkidle");
+      assert.equal(await p.evaluate(()=>scrollY),0);
+    }
+    const original=await id(p);
+    await drag(p,hero,-15,{touch,wait:0});
+    assert.equal(await id(p),original);
+    assert.equal(await p.locator(hero).getAttribute("aria-busy"),"false");
+    // The outgoing pastry must continue left, even while the next file decodes.
+    await p.locator(hero).evaluate(stage=>{
+      const actor=stage.querySelector("[data-actor]");
+      const center=el=>{const r=el.getBoundingClientRect();return r.left+r.width/2};
+      window.offsets=[];
+      stage.addEventListener("pointerup",()=>{
+        function sample(){
+          if(!actor.isConnected || Number(getComputedStyle(actor).opacity)<.15)return;
+          window.offsets.push(center(actor)-center(stage));
+          requestAnimationFrame(sample);
+        }
+        sample();
+      },{once:true});
+    });
+    for(const dx of [-105,105]){
+      // Grab again before the short drag settles, then hold past its return tween.
+      await drag(p,hero,dx,{touch,hold:260,wait:20});
+      assert.equal(await p.locator(hero).getAttribute("aria-busy"),"true");
+      await drag(p,hero,dx,{touch,wait:0});
+      await p.waitForSelector(hero+'[aria-busy="false"]');
+      const expected=itemIDs[(itemIDs.indexOf(original)+(dx<0?2:0))%itemIDs.length];
+      assert.equal(await id(p),expected);
+      assert.equal(await p.locator(hero+" [data-actor]").count(),1);
+    }
+    const offsets=await p.evaluate(()=>window.offsets);
+    assert(offsets.length>1 && offsets[0]<-5);
+    assert(offsets.every((x,i)=>!i || x<=offsets[i-1]+1),JSON.stringify(offsets));
+    await drag(p,hero,-48,{touch,dy:-110});
+    assert.equal(await id(p),original);
+    if(touch)assert(await p.evaluate(()=>scrollY>0));
+    await p.close();
+  }
 }
 async function motion(){
   const p=await open();
@@ -184,7 +237,7 @@ async function motion(){
       await p.evaluate(f=>scrollTo({top:innerHeight*f,behavior:"instant"}),f);await sleep(490);
       product.scroll.push(await p.evaluate(()=>{
         const el=s=>document.querySelector(s), tr=s=>getComputedStyle(el(s)).transform;
-        return {y:scrollY,rig:tr(".plate-rig"),plate:tr(".stage-plate"),actor:tr(".pastry-drag"),x:el(".pastry-position").offsetLeft,top:el(".pastry-position").offsetTop};
+        return {y:scrollY,rig:tr(".plate-rig"),plate:tr(".stage-plate"),actor:tr(".plate-rig [data-actor]"),x:el(".pastry-position").offsetLeft,top:el(".pastry-position").offsetTop};
       }));
     }
     assert(product.scroll.every(r=>r.x===product.scroll[0].x && r.top===product.scroll[0].top && r.plate==="none" && r.actor==="none"));
@@ -194,7 +247,7 @@ async function motion(){
     await next.click();await sleep(850);
   }
   await sheet([...files,"products/KUK-011-hover"],"hero-dessert-contact-sheet",800,2);
-  await drag(p,hero,-200,false,false,true);assert.equal(await id(p),"KUK-011");
+  await drag(p,hero,-200,{photo:true});assert.equal(await id(p),"KUK-011");
   await drag(p,hero,190);assert.equal(await id(p),"KUK-001");
   await prev.click();await sleep(800);assert.equal(await id(p),"KUK-015");
   await p.locator(hero).press("ArrowRight");await sleep(800);assert.equal(await id(p),"KUK-001");
@@ -237,17 +290,17 @@ async function motion(){
   const phone=await open(390,844,{deviceScaleFactor:3});
   await go(phone);
   const original=await id(phone);
-  await drag(phone,hero,-115,true,true);assert.equal(await id(phone),original);
-  await drag(phone,hero,-115,true);assert.notEqual(await id(phone),original);
-  await drag(phone,hero,115,true);assert.equal(await id(phone),original);
+  await drag(phone,hero,-115,{touch:true,cancel:true});assert.equal(await id(phone),original);
+  await drag(phone,hero,-115,{touch:true});assert.notEqual(await id(phone),original);
+  await drag(phone,hero,115,{touch:true});assert.equal(await id(phone),original);
   results.touch={original,cancel:true,left:true,right:true};
   await jump(phone,"#drinks");
   for(let i=1;i<=5;i++){
     assert.equal(await id(phone,cup),"KUK-BEV-0"+i);
     await phone.locator(cup).screenshot({path:out+"products/cup-"+i+".png"});
-    await drag(phone,cup,-125,true);
+    await drag(phone,cup,-125,{touch:true});
   }
-  await drag(phone,cup,120,true);assert.equal(await id(phone,cup),"KUK-BEV-05");
+  await drag(phone,cup,120,{touch:true});assert.equal(await id(phone,cup),"KUK-BEV-05");
   await sheet([1,2,3,4,5].map(i=>"products/cup-"+i),"cup-sheet",430,3);
   await phone.close();
 }
@@ -577,7 +630,7 @@ async function details(){
 
 
 try{
-  const groups={assets,idle,details,catalogue,resilience,viewports,motion,menus,languages,navigation};
+  const groups={assets,idle,details,catalogue,resilience,viewports,gestures,motion,menus,languages,navigation};
   for(const [name,test] of Object.entries(groups)){
     if(group==="all" || name===group){
       await test();assert.deepEqual(results.errors,[]);

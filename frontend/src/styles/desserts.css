@@ -16,12 +16,10 @@
   aspect-ratio: 1; max-width: 81svh; justify-self: center; border-radius: 50%;
 }
 .dessert-product-stage:active, .beverage-vessel-stage:active { cursor: grabbing }
-.plate-rig, .pastry-drag, .dessert-product-stage [data-actor] { position: absolute; inset: 0; pointer-events: none }
+.plate-rig, .dessert-product-stage [data-actor] { position: absolute; inset: 0; pointer-events: none }
 .stage-plate {
   width: 100%; filter: drop-shadow(2px 6px 4px #341e1042) drop-shadow(10px 24px 21px #3d261844);
 }
-.pastry-drag, .cup-drag { transition: transform .34s var(--ease) }
-[data-drag] :is(.pastry-drag,.cup-drag) { transform: translateX(var(--drag)); transition: none }
 .incoming { opacity: 0 }
 .pastry-position {
   position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y));
