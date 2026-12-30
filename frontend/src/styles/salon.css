@@ -90,3 +90,20 @@ footer .site-signature {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+
+footer a.creator-link {
+  all: unset;
+  display: inline-block;
+  max-width: 100%;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+footer a.creator-link:hover,
+footer a.creator-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+footer a.creator-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

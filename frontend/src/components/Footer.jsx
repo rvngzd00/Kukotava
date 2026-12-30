@@ -40,7 +40,7 @@ export function Footer({ settings, branches, t, pickField, pickSetting }) {
       </div>
       <div className="footer-bottom">
         <span>© {settings.established_year || "2009"}–{new Date().getFullYear()} Kūkotava · {t.footer.copyright}</span>
-        <strong className="site-signature">CRAFTED BY RVNGZD®</strong>
+        <strong className="site-signature"><a className="creator-link" href="https://rvngzd.com/" target="_blank" rel="noopener noreferrer">CRAFTED BY RVNGZD ©</a></strong>
         {privacy && <button type="button" ref={opener} onClick={() => dialog.current.showModal()}>{t.footer.privacy}</button>}
         <a href="#top">{t.footer.backToTop}</a>
       </div>
